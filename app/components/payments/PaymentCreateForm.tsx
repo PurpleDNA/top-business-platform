@@ -5,10 +5,6 @@ import { Customer, searchCustomers } from "@/app/services/customers";
 import React, { useActionState, useEffect, useState } from "react";
 import { notify, messages, getErrorMessage } from "@/lib/notifications";
 import z from "zod";
-import {
-  distributePaymentAcrossSales,
-  createPaymentForSale,
-} from "@/app/services/payments";
 import { Input } from "@/components/ui/input";
 import { LoaderCircle, UserRoundX } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +17,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Production } from "@/app/services/productions";
 import { formatNumber } from "@/app/services/utils";
+import { useAuth } from "@/app/providers/auth-provider";
+import { enqueue, isOffline, itemBase } from "@/lib/outbox/client";
 
 interface Props {
   customer?: Customer;
@@ -34,6 +32,7 @@ const validate = z.object({
 });
 
 const PaymentCreateForm = ({ customer, latestProd }: Props) => {
+  const { user } = useAuth();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState({
     customer: customer || undefined,
@@ -193,75 +192,56 @@ const PaymentCreateForm = ({ customer, latestProd }: Props) => {
     try {
       await validate.parseAsync(values);
 
-      // If no specific sale is selected, distribute payment across unpaid sales
-      if (!payload.saleId || payload.saleId === "") {
-        const result = await distributePaymentAcrossSales(
-          payload.customerId,
-          Number(payload.amountPaid),
-          latestProd.open ? latestProd.id : null,
-        );
-
-        if (result.status === "SUCCESS") {
-          const data = result.data!;
-          notify.success(
-            messages.payment.distributed(
-              data.sales_fully_cleared,
-              data.sales_partially_paid,
-            ),
-          );
-
-          // Reset form after successful submission
-          setPayload({
-            customerId: "",
-            amountPaid: "",
-            saleId: "",
-          });
-          setCustomerSearchValue("");
-          setShouldSearch(false);
-          setSelected({
-            customer: undefined,
-            sale: undefined,
-          });
-          return result;
-        } else {
-          notify.error(
-            getErrorMessage(result.error, messages.payment.distributeFailed),
-          );
-          return result;
-        }
-      } else {
-        // Call atomic service function - handles payment creation and sale update in one transaction
-        const response = await createPaymentForSale(
-          payload.customerId,
-          payload.saleId,
-          Number(payload.amountPaid),
-          latestProd.open ? latestProd.id : null,
-        );
-
-        if (response.status !== "SUCCESS") {
-          notify.error(
-            getErrorMessage(response.error, messages.payment.createFailed),
-          );
-          return response;
-        }
-
-        notify.success(messages.payment.created);
-
-        // Reset form after successful submission
-        setPayload({
-          customerId: "",
-          amountPaid: "",
-          saleId: "",
-        });
-        setCustomerSearchValue("");
-        setShouldSearch(false);
-        setSelected({
-          customer: undefined,
-          sale: undefined,
-        });
-
-        return response;
+      // Every write goes through the outbox (docs/adr/0001); the service
+      // worker sends it straight away when online.
+      if (!user) {
+        notify.error(messages.offline.notLoggedIn);
+        return { status: "ERROR", error: "not logged in" };
       }
+      const common = itemBase(user.id);
+      const productionId = latestProd.open ? latestProd.id : null;
+      try {
+        await enqueue(
+          payload.saleId
+            ? {
+                ...common,
+                kind: "payment_for_sale",
+                payload: {
+                  customer_id: payload.customerId,
+                  sale_id: payload.saleId,
+                  amount_paid: Number(payload.amountPaid),
+                  production_id: productionId,
+                },
+              }
+            : {
+                ...common,
+                kind: "payment_distribute",
+                payload: {
+                  customer_id: payload.customerId,
+                  amount_paid: Number(payload.amountPaid),
+                  production_id: productionId,
+                },
+              },
+        );
+      } catch {
+        notify.error(messages.offline.queueFailed);
+        return { status: "ERROR", error: "queue failed" };
+      }
+      notify.success(isOffline() ? messages.offline.paymentQueued : messages.offline.paymentSaved);
+
+      // Reset form
+      setPayload({
+        customerId: "",
+        amountPaid: "",
+        saleId: "",
+      });
+      setCustomerSearchValue("");
+      setShouldSearch(false);
+      setSelected({
+        customer: undefined,
+        sale: undefined,
+      });
+      return { status: "SUCCESS", error: "" };
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors = error.flatten().fieldErrors;

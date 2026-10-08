@@ -1,4 +1,5 @@
 import { CreateFab } from "@/app/components/dashboard/CreateFab";
+import { OutboxSync } from "@/app/components/OutboxSync";
 import { DashboardHeader } from "@/app/components/dashboard/DashboardHeader";
 import { MobileBottomBar } from "@/app/components/dashboard/MobileBottomBar";
 import { Sidebar } from "@/app/components/dashboard/Sidebar";
@@ -21,6 +22,7 @@ export default async function DashboardLayout({
       </div>
       <MobileBottomBar />
       <CreateFab />
+      <OutboxSync refreshOnSync />
     </>
   );
 }

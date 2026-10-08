@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { createExpense } from "@/app/services/expenses";
 import React, { useActionState, useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { LoaderCircle } from "lucide-react";
 import z from "zod";
-import { notify, messages, getErrorMessage } from "@/lib/notifications";
+import { notify, messages } from "@/lib/notifications";
+import { useAuth } from "@/app/providers/auth-provider";
+import { enqueue, isOffline, itemBase } from "@/lib/outbox/client";
 import { formatDateTime, getTimeFrame } from "@/app/services/utils";
 import {
   Production,
@@ -29,6 +30,7 @@ const validate = z.object({
 });
 
 const ExpenseCreateForm = () => {
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const production_id = searchParams.get("production_id");
 
@@ -91,24 +93,33 @@ const ExpenseCreateForm = () => {
 
     try {
       await validate.parseAsync(values);
-      const response = await createExpense({
-        production_id: payload.production_id,
-        expense: payload.expense,
-        amount: Number(payload.amount),
-      });
-
-      if (response.status === "SUCCESS") {
-        notify.success(messages.expense.created);
-        // Reset form after successful submission
-        setPayload({
-          production_id: selectedProduction?.id || "",
-          expense: "",
-          amount: "",
-        });
-      } else {
-        notify.error(getErrorMessage(response.error, messages.expense.createFailed));
+      // Every write goes through the outbox (docs/adr/0001).
+      if (!user) {
+        notify.error(messages.offline.notLoggedIn);
+        return { status: "ERROR", error: "not logged in" };
       }
-      return response;
+      try {
+        await enqueue({
+          ...itemBase(user.id),
+          kind: "expense",
+          payload: {
+            production_id: payload.production_id,
+            expense: payload.expense.trim(),
+            amount: Number(payload.amount),
+          },
+        });
+      } catch {
+        notify.error(messages.offline.queueFailed);
+        return { status: "ERROR", error: "queue failed" };
+      }
+      notify.success(isOffline() ? messages.offline.expenseSaved : messages.expense.created);
+      // Reset form after successful submission
+      setPayload({
+        production_id: selectedProduction?.id || "",
+        expense: "",
+        amount: "",
+      });
+      return { status: "SUCCESS", error: "" };
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors = error.flatten().fieldErrors;

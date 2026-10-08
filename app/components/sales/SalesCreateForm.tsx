@@ -12,7 +12,6 @@ import { notify, messages, getErrorMessage } from "@/lib/notifications";
 import { formatDateTime, getTimeFrame } from "@/app/services/utils";
 import { Production } from "@/app/services/productions";
 import { getBreadPriceMultipliers } from "@/app/services/bread_price";
-import { createSaleWithPaymentAndInventory } from "@/app/services/sales";
 import {
   Customer,
   searchCustomers,
@@ -25,6 +24,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getColorClasses } from "@/lib/utils";
+import { useAuth } from "@/app/providers/auth-provider";
+import { enqueue, isOffline, itemBase } from "@/lib/outbox/client";
 
 const validate = z.object({
   customer_id: z.string().min(1, "Customer ID is required"),
@@ -41,6 +42,7 @@ interface Props {
 }
 
 const SalesCreateForm = ({ productions, customer, production }: Props) => {
+  const { user } = useAuth();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [multipliers, setMultipliers] = useState<Record<string, number>>({});
   const [selected, setSelected] = useState({
@@ -199,15 +201,35 @@ const SalesCreateForm = ({ productions, customer, production }: Props) => {
     try {
       await validate.parseAsync(values);
 
-      // Call atomic service function - handles sale, payment, and inventory in one transaction
-      const response = await createSaleWithPaymentAndInventory(payload);
-
-      if (response.status !== "SUCCESS") {
-        notify.error(getErrorMessage(response.error, messages.sale.createFailed));
-        return response;
+      // Every write goes through the outbox (docs/adr/0001); the service
+      // worker sends it straight away when online.
+      if (!user) {
+        notify.error(messages.offline.notLoggedIn);
+        return { status: "ERROR", error: "not logged in" };
       }
+      const amount = Number(payload.amount);
+      try {
+        await enqueue({
+          ...itemBase(user.id),
+          kind: "sale",
+          payload: {
+            customer_id: payload.customer_id,
+            production_id: payload.production_id,
+            amount,
+            amount_paid: payload.paid ? amount : Number(payload.amount_paid || 0),
+            quantity: Object.fromEntries(
+              Object.entries(payload.quantity).filter(([, qty]) => qty > 0),
+            ),
+          },
+        });
+      } catch {
+        notify.error(messages.offline.queueFailed);
+        return { status: "ERROR", error: "queue failed" };
+      }
+      notify.success(isOffline() ? messages.offline.saleQueued : messages.offline.saleSaved);
+      const response = { status: "SUCCESS", error: "", data: null };
 
-      // Update local remaining bread state
+      // Update local remaining bread state (a queued sale counts against stock too)
       setRemainingBread((prev) => {
         const newRemaining = { ...prev };
         Object.keys(payload.quantity).forEach((color) => {
@@ -215,8 +237,6 @@ const SalesCreateForm = ({ productions, customer, production }: Props) => {
         });
         return newRemaining;
       });
-
-      notify.success(messages.sale.created);
 
       // Build dynamic reset objects
       const resetQuantity: { [key: string]: number } = {};

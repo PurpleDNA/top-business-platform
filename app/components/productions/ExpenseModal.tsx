@@ -1,13 +1,13 @@
 "use client";
 
-import { createExpense } from "@/app/services/expenses";
 import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AppWindow, LoaderCircle, X } from "lucide-react";
 import z from "zod";
-import { notify, messages, getErrorMessage } from "@/lib/notifications";
-import { useRouter } from "next/navigation";
+import { notify, messages } from "@/lib/notifications";
+import { useAuth } from "@/app/providers/auth-provider";
+import { enqueue, isOffline, itemBase } from "@/lib/outbox/client";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,7 @@ interface ExpenseModalProps {
 }
 
 export const ExpenseModal = ({ productionId }: ExpenseModalProps) => {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -44,7 +45,6 @@ export const ExpenseModal = ({ productionId }: ExpenseModalProps) => {
     expense: "",
     amount: "",
   });
-  const router = useRouter();
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
   async function handleSubmit(e: React.FormEvent) {
@@ -63,24 +63,28 @@ export const ExpenseModal = ({ productionId }: ExpenseModalProps) => {
 
     try {
       await validate.parseAsync(values);
-      const response = await createExpense({
-        production_id: productionId,
-        expense: payload.expense,
-        amount: Number(payload.amount),
-      });
-
-      if (response.status === "SUCCESS") {
-        notify.success(messages.expense.created);
-        // Reset form
-        setPayload({
-          expense: "",
-          amount: "",
-        });
-        setOpen(false);
-        router.refresh();
-      } else {
-        notify.error(getErrorMessage(response.error, messages.expense.createFailed));
+      // Every write goes through the outbox (docs/adr/0001); the page
+      // refreshes when the sync lands (OutboxSync refreshOnSync).
+      if (!user) {
+        notify.error(messages.offline.notLoggedIn);
+        return;
       }
+      await enqueue({
+        ...itemBase(user.id),
+        kind: "expense",
+        payload: {
+          production_id: productionId,
+          expense: payload.expense.trim(),
+          amount: Number(payload.amount),
+        },
+      });
+      notify.success(isOffline() ? messages.offline.expenseSaved : messages.expense.created);
+      // Reset form
+      setPayload({
+        expense: "",
+        amount: "",
+      });
+      setOpen(false);
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors = error.flatten().fieldErrors;

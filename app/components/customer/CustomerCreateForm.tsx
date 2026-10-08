@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { createCustomer } from "@/app/services/customers";
 import React, { useActionState, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { LoaderCircle } from "lucide-react";
 import z from "zod";
-import { notify, messages, getErrorMessage } from "@/lib/notifications";
+import { notify, messages } from "@/lib/notifications";
+import { useAuth } from "@/app/providers/auth-provider";
+import { enqueue, isOffline, itemBase } from "@/lib/outbox/client";
 
 const validateCreate = z
   .object({
@@ -34,6 +35,7 @@ const validateCreate = z
   );
 
 const CustomerCreateForm = () => {
+  const { user } = useAuth();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [payload, setPayload] = useState({
     name: "",
@@ -60,21 +62,34 @@ const CustomerCreateForm = () => {
 
     try {
       await validateCreate.parseAsync(values);
-      const response = await createCustomer(payload);
-
-      if (response.status === "SUCCESS") {
-        notify.success(messages.customer.created);
-        // Reset form after successful submission
-        setPayload({
-          name: "",
-          phoneNumber: "",
-          hasDebt: false,
-          debtAmount: "",
-        });
-      } else {
-        notify.error(getErrorMessage(response.error, messages.customer.createFailed));
+      // Every write goes through the outbox (docs/adr/0001).
+      if (!user) {
+        notify.error(messages.offline.notLoggedIn);
+        return { status: "ERROR", error: "not logged in" };
       }
-      return response;
+      try {
+        await enqueue({
+          ...itemBase(user.id),
+          kind: "customer",
+          payload: {
+            name: payload.name.trim(),
+            phone_number: payload.phoneNumber.trim() || null,
+            initial_debt: payload.hasDebt ? Number(payload.debtAmount) || 0 : 0,
+          },
+        });
+      } catch {
+        notify.error(messages.offline.queueFailed);
+        return { status: "ERROR", error: "queue failed" };
+      }
+      notify.success(isOffline() ? messages.offline.customerSaved : messages.customer.created);
+      // Reset form after successful submission
+      setPayload({
+        name: "",
+        phoneNumber: "",
+        hasDebt: false,
+        debtAmount: "",
+      });
+      return { status: "SUCCESS", error: "" };
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors = error.flatten().fieldErrors;
