@@ -19,6 +19,8 @@ export interface Production {
   updated_at: string;
   open: boolean;
   remaining_bread?: Record<string, number>;
+  /** Set when an admin confirms collecting the cash; required to close. */
+  cash_collected_at?: string | null;
 }
 
 interface Create {

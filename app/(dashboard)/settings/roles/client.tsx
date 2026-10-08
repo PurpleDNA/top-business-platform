@@ -164,6 +164,8 @@ export default function UserManagementClient({
         return "bg-red-500 hover:bg-red-600";
       case "admin":
         return "bg-blue-500 hover:bg-blue-600";
+      case "driver":
+        return "bg-amber-500 hover:bg-amber-600";
       default:
         return "bg-gray-500 hover:bg-gray-600";
     }
@@ -240,6 +242,7 @@ export default function UserManagementClient({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="user">User</SelectItem>
+                      <SelectItem value="driver">Driver</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
                       <SelectItem value="super-admin">Super Admin</SelectItem>
                     </SelectContent>
@@ -366,6 +369,7 @@ export default function UserManagementClient({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="user">User</SelectItem>
+                    <SelectItem value="driver">Driver</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
                     <SelectItem value="super-admin">Super Admin</SelectItem>
                   </SelectContent>

@@ -12,6 +12,8 @@ import {
   CircleDollarSign,
   Calculator,
   Home,
+  Truck,
+  CircleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LinkLoader } from "../ui/LinkLoader";
@@ -46,6 +48,16 @@ const navigationItems = [
     title: "Bread Calculator",
     href: "/calculator",
     icon: Calculator,
+  },
+  {
+    title: "Rejected Offline Items",
+    href: "/rejections",
+    icon: CircleAlert,
+  },
+  {
+    title: "Driver App",
+    href: "/drive",
+    icon: Truck,
   },
 ];
 
