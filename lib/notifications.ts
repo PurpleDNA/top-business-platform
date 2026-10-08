@@ -279,4 +279,25 @@ export const messages = {
     signupSuccess: "Account created. Signing you in…",
     signupFailed: "Registration failed. Please try again.",
   },
+  offline: {
+    // Every write goes through the outbox (docs/adr/0001). "Saved" means saved
+    // on this device; it syncs straight away when online.
+    saleSaved: "Sale saved.",
+    saleUpdated: "Queued sale updated.",
+    paymentSaved: "Payment saved.",
+    customerSaved: "Customer saved.",
+    expenseSaved: "Expense saved.",
+    itemDeleted: "Removed from the queue.",
+    forbidden: "Your account can't record sales, payments, customers or expenses. Ask an admin.",
+    saleQueued: "You're offline. Sale saved and will sync when you're back online.",
+    paymentQueued:
+      "You're offline. Payment saved and will sync when you're back online.",
+    queueFailed: "Couldn't save offline. Please try again.",
+    notLoggedIn: "You're offline and not logged in, so this can't be saved.",
+    rejected: (what: string, reason: string) =>
+      `An offline ${what} was rejected: ${reason}. It has been sent to an admin for review.`,
+    authRequired: "Your session expired. Log in again to sync your offline sales.",
+    signOutBlocked: (count: number) =>
+      `You have ${count} unsynced sale(s)/payment(s). Connect to the internet so they sync before signing out.`,
+  },
 } as const;
