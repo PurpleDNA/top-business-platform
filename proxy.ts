@@ -50,6 +50,8 @@ export async function proxy(request: NextRequest) {
     "/payment",
     "/expenses/new",
     "/calculator",
+    "/drive",
+    "/rejections",
   ];
   const isProtectedPath =
     request.nextUrl.pathname === "/" ||
