@@ -6,7 +6,7 @@ import { adminAuthClient } from "./admin-client";
 import { revalidatePath } from "next/cache";
 import { isSuperAdmin } from "./roles";
 
-export type UserRole = "super-admin" | "admin" | "user";
+export type UserRole = "super-admin" | "admin" | "driver" | "user";
 
 export interface UserData {
   id: string;

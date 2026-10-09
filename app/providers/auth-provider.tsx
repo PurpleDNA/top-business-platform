@@ -11,6 +11,9 @@ import supabase from "@/client";
 import { User } from "@supabase/supabase-js";
 import { Payload } from "../components/login/SignupForm";
 import { useRouter } from "next/navigation";
+import { notify, messages } from "@/lib/notifications";
+import { countPending } from "@/lib/outbox/client";
+import { clearReplica } from "@/lib/offline/replica";
 
 interface LoginPayload {
   email: string;
@@ -158,8 +161,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = async () => {
+    // Unsynced offline sales/payments only sync for the user who recorded
+    // them, so signing out now would strand them on this device.
+    if (user && "indexedDB" in window) {
+      const pending = await countPending(user.id).catch(() => 0);
+      if (pending > 0) {
+        notify.warning(messages.offline.signOutBlocked(pending));
+        return;
+      }
+    }
     const { error } = await supabase.auth.signOut();
     if (error) {
+    }
+    // The service worker caches the home page HTML, which contains this user's
+    // data. Drop it so the next person on this device can't see it offline.
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.filter((key) => key.startsWith("pages-")).map((key) => caches.delete(key))
+      );
+    }
+    // Same for the offline working-set copy (customers, debts, sales). The
+    // outbox is empty at this point, so nothing unsynced is lost.
+    if ("indexedDB" in window) {
+      await clearReplica().catch(() => {});
     }
     // window.location.replace("http://localhost:3000/login");
   };

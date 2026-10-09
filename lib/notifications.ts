@@ -279,4 +279,25 @@ export const messages = {
     signupSuccess: "Account created. Signing you in…",
     signupFailed: "Registration failed. Please try again.",
   },
+  offline: {
+    // Every write goes through the outbox (docs/adr/0001). "Saved" means saved
+    // on this phone; it's sent straight away when online. Wording for the
+    // driver: "pending" = not sent yet, "sent" = reached the server.
+    saleSaved: "Sale saved.",
+    saleUpdated: "Pending sale changed.",
+    paymentSaved: "Payment saved.",
+    customerSaved: "Customer saved.",
+    expenseSaved: "Expense saved.",
+    itemDeleted: "Deleted.",
+    forbidden: "Your account can't record sales, payments, customers or expenses. Ask an admin.",
+    saleQueued: "No internet. Sale saved and will be sent when you're back online.",
+    paymentQueued: "No internet. Payment saved and will be sent when you're back online.",
+    queueFailed: "Couldn't save. Please try again.",
+    notLoggedIn: "You're not logged in, so this can't be saved.",
+    rejected: (what: string, reason: string) =>
+      `A ${what} could not be sent: ${reason}. The office will check it.`,
+    authRequired: "Please log in again so your pending items can be sent.",
+    signOutBlocked: (count: number) =>
+      `${count} item(s) are still pending. Connect to the internet so they are sent before you sign out.`,
+  },
 } as const;

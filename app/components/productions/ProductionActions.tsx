@@ -83,6 +83,7 @@ export const ProductionActions = ({
             <ProductionToggle
               productionId={productionId}
               initialOpenStatus={initialOpenStatus}
+              cashCollectedAt={production.cash_collected_at}
             />
           )}
         </div>
@@ -163,6 +164,7 @@ export const ProductionActions = ({
               <ProductionToggle
                 productionId={productionId}
                 initialOpenStatus={initialOpenStatus}
+                cashCollectedAt={production.cash_collected_at}
               />
             )}
           </div>
