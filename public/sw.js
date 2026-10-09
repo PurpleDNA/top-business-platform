@@ -121,8 +121,17 @@ async function staleWhileRevalidate(event) {
 function offlineResponse() {
   return new Response(
     `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title></head>
-<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center">
-<div><h1>You're offline</h1><p>Open the app once while online so it can be saved for offline use.</p></div>
+<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:0 16px;text-align:center">
+<div>
+<svg viewBox="0 0 120 80" width="128" role="img" aria-label="Loaf of bread">
+<path d="M10 52 C10 22 34 10 60 10 C86 10 110 22 110 52 L110 62 C110 68 105 72 99 72 L21 72 C15 72 10 68 10 62 Z" fill="#d9893b"/>
+<path d="M18 46 C20 26 38 17 60 17 C82 17 100 26 102 46 C90 40 76 37 60 37 C44 37 30 40 18 46 Z" fill="#eaa75c"/>
+<g stroke="#f6d3a0" stroke-width="4" stroke-linecap="round" fill="none"><path d="M36 26 L44 40"/><path d="M56 22 L62 38"/><path d="M76 24 L80 39"/></g>
+<path d="M14 64 L106 64 C106 68 103 72 99 72 L21 72 C17 72 14 68 14 64 Z" fill="#b8692a"/>
+</svg>
+<h1 style="font-size:1.25rem">No internet</h1>
+<p>Open the app once while connected to the internet. After that it works without internet.</p>
+</div>
 </body></html>`,
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
   );

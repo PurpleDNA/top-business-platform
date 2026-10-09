@@ -139,6 +139,35 @@ export function ProductionPicker({
   );
 }
 
+/**
+ * A loaf of bread, drawn inline so it shows even on a phone that has never
+ * been online long enough to cache images.
+ */
+export function BreadLoaf({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 80" className={className} role="img" aria-label="Loaf of bread">
+      {/* crust */}
+      <path
+        d="M10 52 C10 22 34 10 60 10 C86 10 110 22 110 52 L110 62 C110 68 105 72 99 72 L21 72 C15 72 10 68 10 62 Z"
+        fill="#d9893b"
+      />
+      {/* top highlight */}
+      <path
+        d="M18 46 C20 26 38 17 60 17 C82 17 100 26 102 46 C90 40 76 37 60 37 C44 37 30 40 18 46 Z"
+        fill="#eaa75c"
+      />
+      {/* baker's scores */}
+      <g stroke="#f6d3a0" strokeWidth="4" strokeLinecap="round" fill="none">
+        <path d="M36 26 L44 40" />
+        <path d="M56 22 L62 38" />
+        <path d="M76 24 L80 39" />
+      </g>
+      {/* base shadow */}
+      <path d="M14 64 L106 64 C106 68 103 72 99 72 L21 72 C17 72 14 68 14 64 Z" fill="#b8692a" />
+    </svg>
+  );
+}
+
 export function EmptyState({ children }: { children: React.ReactNode }) {
   return <p className="py-8 text-center text-sm text-muted-foreground">{children}</p>;
 }

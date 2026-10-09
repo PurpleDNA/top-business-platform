@@ -18,7 +18,7 @@ import { useQueue } from "@/lib/outbox/use-queue";
 import { computeView } from "@/lib/offline/view";
 import { requestSync } from "@/lib/outbox/client";
 import type { QueuedItem } from "@/lib/outbox/schema";
-import { OnlineDot, timeAgo, useOnline } from "./shared";
+import { BreadLoaf, OnlineDot, timeAgo, useOnline } from "./shared";
 import { SellTab } from "./SellTab";
 import { CustomersTab } from "./CustomersTab";
 import { PayTab } from "./PayTab";
@@ -106,10 +106,14 @@ export function DriveApp() {
 
       <main className="flex-1 overflow-y-auto px-4 py-4">
         {neverSynced ? (
-          <p className="rounded-md border border-dashed p-4 text-sm">
-            This phone has no data yet. Connect to the internet once and tap{" "}
-            <RefreshCw size={12} className="inline" />. After that the app works without internet.
-          </p>
+          <div className="flex flex-col items-center gap-4 px-4 py-10 text-center">
+            <BreadLoaf className="w-32" />
+            <p className="text-base font-semibold">No data on this phone yet</p>
+            <p className="text-sm text-muted-foreground">
+              Connect to the internet once and tap <RefreshCw size={14} className="inline" />.
+              After that the app works without internet.
+            </p>
+          </div>
         ) : tab === "sell" ? (
           <SellTab
             key={editingSale?.id ?? "new"}
