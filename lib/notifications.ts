@@ -281,23 +281,23 @@ export const messages = {
   },
   offline: {
     // Every write goes through the outbox (docs/adr/0001). "Saved" means saved
-    // on this device; it syncs straight away when online.
+    // on this phone; it's sent straight away when online. Wording for the
+    // driver: "pending" = not sent yet, "sent" = reached the server.
     saleSaved: "Sale saved.",
-    saleUpdated: "Queued sale updated.",
+    saleUpdated: "Pending sale changed.",
     paymentSaved: "Payment saved.",
     customerSaved: "Customer saved.",
     expenseSaved: "Expense saved.",
-    itemDeleted: "Removed from the queue.",
+    itemDeleted: "Deleted.",
     forbidden: "Your account can't record sales, payments, customers or expenses. Ask an admin.",
-    saleQueued: "You're offline. Sale saved and will sync when you're back online.",
-    paymentQueued:
-      "You're offline. Payment saved and will sync when you're back online.",
-    queueFailed: "Couldn't save offline. Please try again.",
-    notLoggedIn: "You're offline and not logged in, so this can't be saved.",
+    saleQueued: "No internet. Sale saved and will be sent when you're back online.",
+    paymentQueued: "No internet. Payment saved and will be sent when you're back online.",
+    queueFailed: "Couldn't save. Please try again.",
+    notLoggedIn: "You're not logged in, so this can't be saved.",
     rejected: (what: string, reason: string) =>
-      `An offline ${what} was rejected: ${reason}. It has been sent to an admin for review.`,
-    authRequired: "Your session expired. Log in again to sync your offline sales.",
+      `A ${what} could not be sent: ${reason}. The office will check it.`,
+    authRequired: "Please log in again so your pending items can be sent.",
     signOutBlocked: (count: number) =>
-      `You have ${count} unsynced sale(s)/payment(s). Connect to the internet so they sync before signing out.`,
+      `${count} item(s) are still pending. Connect to the internet so they are sent before you sign out.`,
   },
 } as const;

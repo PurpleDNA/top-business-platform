@@ -111,7 +111,7 @@ export function SellTab({
   if (colors.length === 0) {
     return (
       <p className="rounded-md border border-dashed p-4 text-sm">
-        No bread prices on this device yet. Connect to the internet and sync once.
+        No bread prices on this phone yet. Connect to the internet once to update.
       </p>
     );
   }
@@ -120,7 +120,7 @@ export function SellTab({
     <div className="space-y-5">
       {editing && (
         <div className="flex items-center justify-between rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
-          Editing an unsynced sale
+          Changing a pending sale
           <button type="button" className="underline cursor-pointer" onClick={onDoneEditing}>
             Cancel
           </button>
@@ -154,7 +154,7 @@ export function SellTab({
                   }`}
                 />
                 <span className={`text-xs ${over ? "text-red-500" : "text-muted-foreground"}`}>
-                  {available(color)} left · {formatNaira(view.prices[color])}
+                  {available(color)} left
                 </span>
               </div>
             );

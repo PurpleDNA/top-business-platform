@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { notify, messages } from "@/lib/notifications";
 import { enqueue, itemBase } from "@/lib/outbox/client";
 import { searchCustomers } from "@/lib/offline/replica";
-import { formatNaira } from "@/app/services/utils";
 import type { ViewCustomer } from "@/lib/offline/view";
 import { StateBadge } from "./shared";
 
@@ -122,12 +121,9 @@ export function CustomerPicker({
   if (value) {
     return (
       <div className="flex items-center justify-between rounded-md border px-3 py-2">
-        <div>
-          <p className="font-semibold">
-            {value.name} <StateBadge state={value.state} />
-          </p>
-          <p className="text-xs text-muted-foreground">Owes {formatNaira(value.debt)}</p>
-        </div>
+        <p className="font-semibold">
+          {value.name} <StateBadge state={value.state} />
+        </p>
         <button
           type="button"
           onClick={() => onChange(null)}
@@ -170,12 +166,9 @@ export function CustomerPicker({
               key={c.id}
               type="button"
               onClick={() => onChange(c)}
-              className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-muted cursor-pointer"
+              className="block w-full px-3 py-3 text-left hover:bg-muted cursor-pointer"
             >
-              <span>
-                {c.name} <StateBadge state={c.state} />
-              </span>
-              <span className="text-xs text-muted-foreground">{formatNaira(c.debt)}</span>
+              {c.name} <StateBadge state={c.state} />
             </button>
           ))}
           <button

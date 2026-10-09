@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { notify, messages } from "@/lib/notifications";
 import { enqueue, itemBase } from "@/lib/outbox/client";
-import { formatDateTime, formatNaira } from "@/app/services/utils";
+import { formatNaira } from "@/app/services/utils";
 import type { DriveView } from "@/lib/offline/view";
 import { EmptyState, ProductionPicker, StateBadge } from "./shared";
 
@@ -83,7 +83,6 @@ export function ExpensesTab({ view, userId }: { view: DriveView; userId: string 
                   <div key={e.id} className="flex items-center justify-between px-3 py-2 text-sm">
                     <span>
                       {e.expense} <StateBadge state={e.state} />
-                      <span className="block text-xs text-muted-foreground">{formatDateTime(e.created_at)}</span>
                     </span>
                     <span>{formatNaira(e.amount)}</span>
                   </div>

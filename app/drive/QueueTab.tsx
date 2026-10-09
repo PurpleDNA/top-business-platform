@@ -3,21 +3,24 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { notify, messages } from "@/lib/notifications";
 import { QueueEditError, removeQueued } from "@/lib/outbox/client";
-import { formatDateTime, formatNaira } from "@/app/services/utils";
+import { formatNaira } from "@/app/services/utils";
 import type { QueuedItem } from "@/lib/outbox/schema";
 import type { DriveView } from "@/lib/offline/view";
 import type { QueuedSale } from "./DriveApp";
-import { EmptyState, StateBadge } from "./shared";
+import { BreadChips, EmptyState, formatDay, StateBadge } from "./shared";
 
-function describe(item: QueuedItem, view: DriveView): { title: string; detail: string } {
-  const customerName = (id: string) => view.customers.find((c) => c.id === id)?.name ?? "Unknown customer";
+function describe(item: QueuedItem, view: DriveView): { title: string; detail: React.ReactNode } {
+  const customerName = (id: string) => view.customers.find((c) => c.id === id)?.name ?? "Customer";
   switch (item.kind) {
     case "sale":
       return {
         title: `Sale · ${customerName(item.payload.customer_id)}`,
-        detail: `${Object.entries(item.payload.quantity)
-          .map(([color, q]) => `${q} ${color}`)
-          .join(", ")} · ${formatNaira(item.payload.amount)} (paid ${formatNaira(item.payload.amount_paid)})`,
+        detail: (
+          <span className="flex flex-wrap items-center gap-2">
+            <BreadChips quantity={item.payload.quantity} prices={view.prices} />
+            {formatNaira(item.payload.amount)}
+          </span>
+        ),
       };
     case "payment_for_sale":
     case "payment_distribute":
@@ -26,10 +29,7 @@ function describe(item: QueuedItem, view: DriveView): { title: string; detail: s
         detail: formatNaira(item.payload.amount_paid),
       };
     case "customer":
-      return {
-        title: `New customer · ${item.payload.name}`,
-        detail: item.payload.phone_number ?? "No phone",
-      };
+      return { title: `New customer · ${item.payload.name}`, detail: item.payload.phone_number ?? "" };
     case "expense":
       return { title: `Expense · ${item.payload.expense}`, detail: formatNaira(item.payload.amount) };
   }
@@ -43,7 +43,7 @@ export function QueueTab({
   onEditSale: (item: QueuedSale) => void;
 }) {
   async function remove(item: QueuedItem) {
-    if (!window.confirm("Delete this unsynced item? It will never reach the server.")) return;
+    if (!window.confirm("Delete this? It will not be sent.")) return;
     try {
       await removeQueued(item.id);
       notify.success(messages.offline.itemDeleted);
@@ -53,14 +53,14 @@ export function QueueTab({
   }
 
   if (view.queue.length === 0) {
-    return <EmptyState>Everything is synced.</EmptyState>;
+    return <EmptyState>Everything has been sent.</EmptyState>;
   }
 
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        These are saved on this phone and sync automatically when you&apos;re online. You can still
-        change or delete them until they sync.
+        Saved on this phone. They are sent by themselves when you are online. You can still change
+        or delete them until they are sent.
       </p>
       <div className="divide-y rounded-md border">
         {view.queue.map((item) => {
@@ -68,12 +68,12 @@ export function QueueTab({
           const locked = item.status === "sending";
           return (
             <div key={item.id} className="flex items-center gap-2 px-3 py-3">
-              <div className="flex-1 text-sm">
+              <div className="flex-1 space-y-1 text-sm">
                 <p className="font-medium">
                   {title} <StateBadge state={locked ? "sending" : "pending"} />
                 </p>
-                <p className="text-xs text-muted-foreground">{detail}</p>
-                <p className="text-xs text-muted-foreground">{formatDateTime(item.recorded_at)}</p>
+                <div className="text-xs text-muted-foreground">{detail}</div>
+                <p className="text-xs text-muted-foreground">{formatDay(item.recorded_at)}</p>
               </div>
               {item.kind === "sale" && (
                 <button

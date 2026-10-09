@@ -101,14 +101,14 @@ export function OutboxSync({ showBadge = true, refreshOnSync = false }: Props) {
       type="button"
       onClick={syncNow}
       className="fixed left-4 bottom-20 md:bottom-8 z-[45] flex items-center gap-2 rounded-full border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-md dark:bg-amber-950 dark:text-amber-100 cursor-pointer"
-      title="Tap to sync now"
+      title="Tap to send now"
     >
       {syncing ? (
         <LoaderCircle size={14} className="animate-spin" />
       ) : (
         <CloudOff size={14} />
       )}
-      {pending} waiting to sync
+      {pending} pending
     </button>
   );
 }

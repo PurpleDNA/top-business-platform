@@ -5,10 +5,10 @@ import { ChevronLeft, UserPlus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { searchCustomers } from "@/lib/offline/replica";
-import { formatDateTime, formatNaira } from "@/app/services/utils";
+import { formatNaira } from "@/app/services/utils";
 import type { DriveView, ViewCustomer } from "@/lib/offline/view";
 import { AddCustomerForm } from "./CustomerPicker";
-import { EmptyState, StateBadge } from "./shared";
+import { BreadChips, EmptyState, formatDay, StateBadge } from "./shared";
 
 export function CustomersTab({
   view,
@@ -140,14 +140,12 @@ function CustomerDetail({
         ) : (
           <div className="divide-y rounded-md border">
             {sales.map((s) => (
-              <div key={s.id} className="flex items-center justify-between px-3 py-2 text-sm">
-                <span>
-                  {Object.entries(s.quantity)
-                    .filter(([, q]) => q > 0)
-                    .map(([color, q]) => `${q} ${color}`)
-                    .join(", ")}{" "}
-                  <StateBadge state={s.state} />
-                  <span className="block text-xs text-muted-foreground">{formatDateTime(s.created_at)}</span>
+              <div key={s.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span className="space-y-1">
+                  <BreadChips quantity={s.quantity} prices={view.prices} />
+                  <span className="block text-xs text-muted-foreground">
+                    {formatDay(s.created_at)} <StateBadge state={s.state} />
+                  </span>
                 </span>
                 <span className="text-right">
                   {formatNaira(s.amount)}
@@ -168,7 +166,7 @@ function CustomerDetail({
             {payments.map((p) => (
               <div key={p.id} className="flex items-center justify-between px-3 py-2 text-sm">
                 <span>
-                  {formatDateTime(p.paid_at)} <StateBadge state={p.state} />
+                  {formatDay(p.paid_at)} <StateBadge state={p.state} />
                 </span>
                 <span>{formatNaira(p.amount)}</span>
               </div>
