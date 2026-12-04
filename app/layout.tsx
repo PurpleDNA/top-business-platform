@@ -20,9 +20,34 @@ const bungee = Bungee({
   weight: ["400"],
 });
 
+const TITLE = "Top Business: Bake it. Sell it. Track every loaf.";
+const DESCRIPTION =
+  "Production, sales, customer debts and an offline driver app for a bread business, in one place.";
+
+// Absolute URLs for the link-preview tags. Vercel sets the production domain;
+// localhost is only a dev fallback.
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "Top Business Platform",
-  description: "A platform for managing business operations",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: "Top Business",
+  openGraph: {
+    type: "website",
+    siteName: "Top Business",
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
   appleWebApp: {
     capable: true,
     title: "Top Business",
