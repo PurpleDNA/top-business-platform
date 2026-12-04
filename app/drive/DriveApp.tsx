@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/app/providers/auth-provider";
 import { OutboxSync } from "@/app/components/OutboxSync";
+import { DemoViewSwitch } from "@/app/components/DemoViewSwitch";
 import { useReplica } from "@/lib/offline/use-replica";
 import { useQueue } from "@/lib/outbox/use-queue";
 import { computeView } from "@/lib/offline/view";
@@ -85,6 +86,7 @@ export function DriveApp() {
           </p>
         </div>
         <div className="flex items-center gap-1">
+          <DemoViewSwitch email={user.email} to="admin" />
           <button
             type="button"
             onClick={() => void requestSync()}

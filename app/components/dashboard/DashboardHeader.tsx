@@ -31,6 +31,7 @@ import { Bungee } from "next/font/google";
 import { useState, useEffect } from "react";
 import { Customer, searchCustomers } from "@/app/services/customers";
 import { MobileSideMenu } from "./MobileSideMenu";
+import { DemoViewSwitch } from "@/app/components/DemoViewSwitch";
 
 export const bungee = Bungee({
   subsets: ["latin"],
@@ -184,6 +185,8 @@ export const DashboardHeader = ({ profile }: { profile: any }) => {
               </div>
             )}
           </div>
+
+          <DemoViewSwitch email={profile?.email} to="driver" />
 
           <DarkModeToggle />
 
