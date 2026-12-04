@@ -23,7 +23,7 @@ export function DemoViewSwitch({
   return (
     <Link
       href={driver ? "/drive" : "/"}
-      className="flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5 font-sans text-xs font-medium text-primary hover:bg-primary/20 transition"
+      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-2.5 py-1.5 font-sans text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition"
       title={driver ? "Switch to the driver app" : "Switch to the admin dashboard"}
     >
       <Icon size={14} />

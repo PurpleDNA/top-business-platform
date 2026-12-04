@@ -109,9 +109,9 @@ export const DashboardHeader = ({ profile }: { profile: any }) => {
         bungee.className
       } ${pathname === "/login" ? "hidden" : ""}`}
     >
-      <div className="flex h-16 items-center justify-between px-6">
+      <div className="flex h-16 items-center justify-between gap-2 px-4 sm:px-6">
         <div
-          className="flex items-center gap-4 cursor-pointer hover:scale-95 transition-all duration-200"
+          className="flex min-w-0 items-center gap-3 sm:gap-4 cursor-pointer hover:scale-95 transition-all duration-200"
           onClick={() => router.push("/")}
         >
           <Image
@@ -122,10 +122,10 @@ export const DashboardHeader = ({ profile }: { profile: any }) => {
             priority
             className="h-9 w-9 object-contain"
           />
-          <h1 className="text-xl font-semibold text-foreground">Top Special</h1>
+          <h1 className="hidden min-[400px]:block whitespace-nowrap text-xl font-semibold text-foreground">Top Special</h1>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <div
             className="relative hidden md:block"
             onClick={(e) => e.stopPropagation()}
