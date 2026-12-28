@@ -195,6 +195,12 @@ export function BreadChips({
   );
 }
 
+/** "Thu 9 Oct", or "Thu 9 Oct (2)" for the second production of a day. */
+export function productionLabel(p: ViewProduction): string {
+  const day = formatDay(p.created_at);
+  return p.day_number > 1 ? `${day} (${p.day_number})` : day;
+}
+
 /** Pick an open production: a dropdown, or just the date when there's only one. */
 export function ProductionPicker({
   productions,
@@ -213,18 +219,10 @@ export function ProductionPicker({
     );
   }
 
-  // Same-day productions get a number so they can be told apart.
-  const seen = new Map<string, number>();
-  const options = [...productions].reverse().map((p) => {
-    const day = formatDay(p.created_at);
-    const n = (seen.get(day) ?? 0) + 1;
-    seen.set(day, n);
-    return { id: p.id, label: n > 1 ? `${day} (${n})` : day };
-  });
-  options.reverse();
-
-  if (options.length === 1) {
-    return <p className="rounded-md border px-3 py-2 font-semibold">{options[0].label}</p>;
+  if (productions.length === 1) {
+    return (
+      <p className="rounded-md border px-3 py-2 font-semibold">{productionLabel(productions[0])}</p>
+    );
   }
 
   return (
@@ -233,9 +231,9 @@ export function ProductionPicker({
       onChange={(e) => onChange(e.target.value)}
       className="w-full rounded-md border bg-background px-3 py-2 font-semibold"
     >
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.label}
+      {productions.map((p) => (
+        <option key={p.id} value={p.id}>
+          {productionLabel(p)}
         </option>
       ))}
     </select>

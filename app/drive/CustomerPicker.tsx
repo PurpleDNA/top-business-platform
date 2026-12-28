@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserPlus, X } from "lucide-react";
+import { CircleCheck, Search, UserPlus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { notify, messages } from "@/lib/notifications";
@@ -74,8 +74,8 @@ export function AddCustomerForm({
   }
 
   return (
-    <div className="space-y-2 rounded-md border p-3">
-      <p className="text-sm font-semibold">New customer</p>
+    <div className="space-y-2 rounded-md border-2 border-primary p-3">
+      <p className="text-base font-bold">New customer</p>
       <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
       <Input
         placeholder="Phone (optional)"
@@ -120,18 +120,19 @@ export function CustomerPicker({
 
   if (value) {
     return (
-      <div className="flex items-center justify-between rounded-md border px-3 py-2">
-        <p className="font-semibold">
+      <div className="flex items-center gap-3 rounded-md border-2 border-blue-600 bg-blue-200 px-3 py-3 dark:border-blue-400 dark:bg-blue-900">
+        <CircleCheck size={28} className="shrink-0 text-blue-700 dark:text-blue-300" />
+        <p className="min-w-0 flex-1 break-words text-lg font-bold leading-tight">
           {value.name} <StateBadge state={value.state} />
         </p>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => onChange(null)}
-          className="rounded-md p-1 hover:bg-muted cursor-pointer"
-          title="Change customer"
+          className="shrink-0 border-blue-600/50 bg-transparent font-normal cursor-pointer dark:border-blue-300/50 dark:bg-transparent"
         >
-          <X size={16} />
-        </button>
+          Change
+        </Button>
       </div>
     );
   }
@@ -154,31 +155,50 @@ export function CustomerPicker({
   const results = searchCustomers(customers, query, 8);
   return (
     <div className="space-y-2">
-      <Input
-        placeholder="Search customer by name"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <div className="relative">
+        <Search
+          size={18}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary"
+        />
+        <Input
+          placeholder="Search customer by name"
+          className="h-14 border-[3px] bg-primary/10 pl-10 font-semibold dark:bg-primary/20"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
       {query.trim() && (
-        <div className="divide-y rounded-md border">
-          {results.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => onChange(c)}
-              className="block w-full px-3 py-3 text-left hover:bg-muted cursor-pointer"
-            >
-              {c.name} <StateBadge state={c.state} />
-            </button>
-          ))}
+        <>
+          {results.length > 0 && (
+            <div className="divide-y-2 divide-foreground/25 overflow-hidden rounded-md border-2 border-foreground/50">
+              {results.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => onChange(c)}
+                  className="block w-full px-4 py-5 text-left hover:bg-primary/10 active:bg-primary/25 cursor-pointer"
+                >
+                  <span className="block break-words text-base font-bold">
+                    {c.name} <StateBadge state={c.state} />
+                  </span>
+                  {/* Tells apart customers with the same name. */}
+                  {c.phone_number && (
+                    <span className="block text-sm text-muted-foreground">{c.phone_number}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          {/* Apart from the list, so it isn't tapped instead of a customer. */}
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-primary hover:bg-muted cursor-pointer"
+            className="mt-4 flex w-full items-center gap-2 rounded-md border-2 border-dashed border-primary px-4 py-3 text-left text-sm font-semibold hover:bg-primary/10 cursor-pointer"
           >
-            <UserPlus size={16} /> Add &quot;{query.trim()}&quot; as a new customer
+            <UserPlus size={18} className="shrink-0 text-primary" /> Add &quot;{query.trim()}&quot; as
+            a new customer
           </button>
-        </div>
+        </>
       )}
     </div>
   );

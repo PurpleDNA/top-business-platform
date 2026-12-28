@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/app/providers/auth-provider";
+import { DarkModeToggle } from "@/app/components/dashboard/DarkModeToggle";
 import { OutboxSync } from "@/app/components/OutboxSync";
 import { useReplica } from "@/lib/offline/use-replica";
 import { useQueue } from "@/lib/outbox/use-queue";
@@ -25,20 +26,20 @@ import { PayTab } from "./PayTab";
 import { ExpensesTab } from "./ExpensesTab";
 import { SalesTab } from "./SalesTab";
 
-type Tab = "sell" | "expenses" | "customers" | "pay" | "sales";
+type Tab = "sell" | "expenses" | "pay" | "customers" | "sales";
 export type QueuedSale = Extract<QueuedItem, { kind: "sale" }>;
 
 /** `kinds`: the queued items counted in the tab's pending badge. */
 const TABS: { id: Tab; label: string; icon: typeof Users; kinds: QueuedItem["kind"][] }[] = [
   { id: "sell", label: "Sell", icon: ShoppingBasket, kinds: [] },
   { id: "expenses", label: "Expenses", icon: Receipt, kinds: ["expense"] },
-  { id: "customers", label: "Customers", icon: Users, kinds: ["customer"] },
   {
     id: "pay",
     label: "Pay",
     icon: CircleDollarSign,
     kinds: ["payment_for_sale", "payment_distribute"],
   },
+  { id: "customers", label: "Customers", icon: Users, kinds: ["customer"] },
   { id: "sales", label: "Sales", icon: History, kinds: ["sale"] },
 ];
 
@@ -91,6 +92,7 @@ export function DriveApp() {
           </p>
         </div>
         <div className="flex items-center gap-1">
+          <DarkModeToggle variant="ghost" />
           <button
             type="button"
             onClick={() => void requestSync()}

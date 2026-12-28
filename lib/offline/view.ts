@@ -21,6 +21,8 @@ export type ViewCustomer = ReplicaCustomer & {
 export type ViewProduction = ReplicaProduction & {
   /** Server remaining_bread minus queued sales. */
   remaining: Record<string, number>;
+  /** 1 for the first production of its day, 2 for the second, ... */
+  day_number: number;
 };
 
 export type ViewSale = {
@@ -124,6 +126,8 @@ export function computeView(replica: Replica, queued: QueuedItem[], userId: stri
   ].sort(byLatest((s) => s.created_at));
 
   // --- productions: server remaining minus queued sales ----------------
+  const day = (p: ReplicaProduction) =>
+    new Date(p.created_at).toLocaleDateString("en-GB", { timeZone: "Africa/Lagos" });
   const productions: ViewProduction[] = replica.productions
     .map((p) => {
       const remaining: Record<string, number> = {};
@@ -134,7 +138,10 @@ export function computeView(replica: Replica, queued: QueuedItem[], userId: stri
           remaining[color] = (remaining[color] ?? 0) - qty;
         }
       }
-      return { ...p, remaining };
+      const day_number = replica.productions.filter(
+        (other) => day(other) === day(p) && other.created_at <= p.created_at
+      ).length;
+      return { ...p, remaining, day_number };
     })
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 
