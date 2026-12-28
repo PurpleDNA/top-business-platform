@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import { notify, messages } from "@/lib/notifications";
+import { QueueEditError, removeQueued } from "@/lib/outbox/client";
 import { getColorClasses, getSortedBreadItems } from "@/lib/utils";
 import type { SyncState, ViewProduction } from "@/lib/offline/view";
 
@@ -64,6 +67,106 @@ export function StateBadge({ state }: { state: SyncState }) {
     <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
       {state === "sending" ? "sending" : "pending"}
     </span>
+  );
+}
+
+/** For activity lists: a green dot once sent, the pending tag until then. */
+export function SentMark({ state }: { state: SyncState }) {
+  if (state !== "synced") return <StateBadge state={state} />;
+  return (
+    <span
+      className="inline-block h-2 w-2 rounded-full bg-green-500"
+      role="img"
+      aria-label="Sent"
+      title="Sent"
+    />
+  );
+}
+
+/** Delete something that hasn't been sent yet, after asking. */
+export async function deletePending(id: string): Promise<void> {
+  if (!window.confirm("Delete this? It will not be sent.")) return;
+  try {
+    await removeQueued(id);
+    notify.success(messages.offline.itemDeleted);
+  } catch (error) {
+    notify.error(error instanceof QueueEditError ? error.message : messages.offline.queueFailed);
+  }
+}
+
+/** Puts a short form in the middle of the screen, with its list peeking below. */
+export function CenteredForm({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-h-[60dvh] flex-col justify-center space-y-5">{children}</div>;
+}
+
+const LIST_PAGE = 20;
+
+/**
+ * Pending and sent activity in one list (computeView already sorts it). Shows
+ * more rows as the driver scrolls. Rows not sent yet can be deleted, and
+ * edited when `onEdit` is given.
+ */
+export function ActivityList<T extends { id: string; state: SyncState }>({
+  items,
+  empty,
+  onEdit,
+  children,
+}: {
+  items: T[];
+  empty: string;
+  onEdit?: (item: T) => void;
+  children: (item: T) => React.ReactNode;
+}) {
+  const [limit, setLimit] = useState(LIST_PAGE);
+  const endRef = useRef<HTMLDivElement>(null);
+  const hasMore = items.length > limit;
+
+  useEffect(() => {
+    const end = endRef.current;
+    if (!hasMore || !end) return;
+    // Re-created after each page, so it fires again if the end is still visible.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setLimit((n) => n + LIST_PAGE);
+    });
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [hasMore, limit]);
+
+  if (items.length === 0) return <EmptyState>{empty}</EmptyState>;
+
+  return (
+    <>
+      <div className="divide-y rounded-md border">
+        {items.slice(0, limit).map((item) => (
+          <div key={item.id} className="flex items-center gap-1 px-3 py-3 text-sm">
+            <div className="min-w-0 flex-1">{children(item)}</div>
+            {item.state !== "synced" && onEdit && (
+              <button
+                type="button"
+                disabled={item.state === "sending"}
+                onClick={() => onEdit(item)}
+                className="rounded-md p-2 hover:bg-muted disabled:opacity-40 cursor-pointer"
+                title="Edit"
+              >
+                <Pencil size={16} />
+              </button>
+            )}
+            {item.state !== "synced" && (
+              <button
+                type="button"
+                disabled={item.state === "sending"}
+                onClick={() => void deletePending(item.id)}
+                className="rounded-md p-2 text-red-600 hover:bg-muted disabled:opacity-40 cursor-pointer"
+                title="Delete"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {hasMore && <div ref={endRef} className="h-10" />}
+    </>
   );
 }
 

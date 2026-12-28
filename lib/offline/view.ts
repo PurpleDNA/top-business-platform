@@ -40,6 +40,8 @@ export type ViewPayment = {
   id: string;
   customer_id: string;
   sale_id: string | null;
+  /** Paid at the moment of the sale, so it's already shown on the sale itself. */
+  with_sale: boolean;
   amount: number;
   paid_at: string;
   state: SyncState;
@@ -72,10 +74,21 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const stateOf = (item: QueuedItem): SyncState => (item.status === "sending" ? "sending" : "pending");
+/** Not sent yet first, then latest first. */
+const byLatest =
+  <T extends { state: SyncState }>(when: (row: T) => string) =>
+  (a: T, b: T) =>
+    Number(a.state === "synced") - Number(b.state === "synced") || when(b).localeCompare(when(a));
+
+const stateOf = (item: QueuedItem): SyncState =>
+  item.status === "sent" ? "synced" : item.status === "sending" ? "sending" : "pending";
 
 export function computeView(replica: Replica, queued: QueuedItem[], userId: string): DriveView {
-  const queue = queued.filter((i) => i.user_id === userId && i.status !== "rejected");
+  // Sent items stay on top of the copy until a pull includes them.
+  const covered = new Set(replica.meta?.covered_ids);
+  const queue = queued.filter(
+    (i) => i.user_id === userId && i.status !== "rejected" && !covered.has(i.id)
+  );
 
   // --- sales -----------------------------------------------------------
   const queuedSales = queue.filter((i) => i.kind === "sale");
@@ -108,7 +121,7 @@ export function computeView(replica: Replica, queued: QueuedItem[], userId: stri
       created_at: i.recorded_at,
       state: stateOf(i),
     })),
-  ].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  ].sort(byLatest((s) => s.created_at));
 
   // --- productions: server remaining minus queued sales ----------------
   const productions: ViewProduction[] = replica.productions
@@ -134,6 +147,7 @@ export function computeView(replica: Replica, queued: QueuedItem[], userId: stri
       id: String(p.client_id ?? p.id),
       customer_id: p.customer_id,
       sale_id: p.sale_id,
+      with_sale: p.type === "on_demand",
       amount: num(p.amount_paid),
       paid_at: p.paid_at,
       state: "synced" as const,
@@ -142,11 +156,12 @@ export function computeView(replica: Replica, queued: QueuedItem[], userId: stri
       id: i.id,
       customer_id: i.payload.customer_id,
       sale_id: i.kind === "payment_for_sale" ? i.payload.sale_id : null,
+      with_sale: false,
       amount: i.payload.amount_paid,
       paid_at: i.recorded_at,
       state: stateOf(i),
     })),
-  ].sort((a, b) => b.paid_at.localeCompare(a.paid_at));
+  ].sort(byLatest((p) => p.paid_at));
 
   // --- customers: server debt +/- queued sales and payments ------------
   const debtDelta = new Map<string, number>();
@@ -197,7 +212,7 @@ export function computeView(replica: Replica, queued: QueuedItem[], userId: stri
         created_at: i.recorded_at,
         state: stateOf(i),
       })),
-  ].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  ].sort(byLatest((e) => e.created_at));
 
   return {
     customers,
@@ -207,7 +222,7 @@ export function computeView(replica: Replica, queued: QueuedItem[], userId: stri
     payments,
     expenses,
     prices: Object.fromEntries(replica.prices.map((p) => [p.color, num(p.price)])),
-    queue,
+    queue: queue.filter((i) => i.status !== "sent"),
     lastPulledAt: replica.meta?.pulled_at ?? null,
   };
 }

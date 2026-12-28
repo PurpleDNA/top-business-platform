@@ -86,11 +86,13 @@ export type OutboxResult = {
 // What the device stores in IndexedDB: the wire item plus local bookkeeping.
 //   pending  - waiting to be sent; can be edited or deleted on the device
 //   sending  - in a request right now; locked until the server answers
+//   sent     - confirmed by the server; kept (read-only) until the next pull
+//              brings the server's copy, so it doesn't vanish from the lists
 //   rejected - refused by the server (already stored for admins); shown once
 export type QueuedItem = OutboxItem & {
   queued_at: number;
   attempts: number;
-  status: "pending" | "sending" | "rejected";
+  status: "pending" | "sending" | "sent" | "rejected";
   reason?: string;
   message?: string;
 };

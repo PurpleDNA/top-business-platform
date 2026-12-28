@@ -155,7 +155,7 @@ export function CustomerPicker({
   return (
     <div className="space-y-2">
       <Input
-        placeholder="Search customer by name or phone"
+        placeholder="Search customer by name"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />

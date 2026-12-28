@@ -245,7 +245,9 @@ async function pushOutbox() {
 
         if (result.result === "applied" || result.result === "duplicate") {
           changed = true;
-          await outboxDelete(db, item.id);
+          // Kept until a pull brings the server's copy, so it never vanishes
+          // from the driver's lists if the network drops in between.
+          await outboxPut(db, { ...item, status: "sent" });
         } else if (result.result === "rejected") {
           // Already stored server-side for an admin; kept here only until the
           // page has told the user about it.
@@ -304,7 +306,30 @@ async function outboxSetStatus(db, items, status) {
 async function countQueued() {
   const db = await openOutbox();
   try {
-    return (await outboxGetAll(db)).filter((item) => item.status !== "rejected").length;
+    return (await outboxGetAll(db)).filter(
+      (item) => item.status === "pending" || item.status === "sending"
+    ).length;
+  } finally {
+    db.close();
+  }
+}
+
+// Items the server has confirmed but that no pull has brought back yet.
+async function sentIds() {
+  const db = await openOutbox();
+  try {
+    return (await outboxGetAll(db)).filter((item) => item.status === "sent").map((item) => item.id);
+  } finally {
+    db.close();
+  }
+}
+
+async function dropSent(ids) {
+  if (ids.length === 0) return;
+  const db = await openOutbox();
+  try {
+    for (const id of ids) await outboxDelete(db, id);
+    outboxChannel.postMessage({ type: "changed" });
   } finally {
     db.close();
   }
@@ -357,8 +382,11 @@ let lastPullAt = 0;
 
 async function pullSnapshot(force) {
   // Focus/online events fire often; skip a pull that would return the same
-  // data, unless this sync just pushed changes.
-  if (!force && Date.now() - lastPullAt < PULL_MIN_INTERVAL_MS) return;
+  // data, unless this sync just pushed changes or an earlier pull after a push
+  // failed.
+  // Read before fetching: the snapshot is sure to include these.
+  const covered = await sentIds();
+  if (!force && covered.length === 0 && Date.now() - lastPullAt < PULL_MIN_INTERVAL_MS) return;
 
   const response = await fetch("/api/sync/snapshot", {
     credentials: "same-origin",
@@ -393,6 +421,8 @@ async function pullSnapshot(force) {
         user_id: snapshot.user_id,
         generated_at: snapshot.generated_at,
         pulled_at: Date.now(),
+        // The page ignores these outbox items: they're in this copy now.
+        covered_ids: covered,
       });
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
@@ -403,6 +433,7 @@ async function pullSnapshot(force) {
   }
   lastPullAt = Date.now();
   outboxChannel.postMessage({ type: "replica-changed" });
+  await dropSent(covered);
 }
 
 function openReplica() {

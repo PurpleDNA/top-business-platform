@@ -6,6 +6,7 @@ import { CloudOff, LoaderCircle } from "lucide-react";
 import { useAuth } from "@/app/providers/auth-provider";
 import { notify, messages } from "@/lib/notifications";
 import {
+  isUnsent,
   listQueued,
   removeQueued,
   requestPersistentStorage,
@@ -44,7 +45,7 @@ export function OutboxSync({ showBadge = true, refreshOnSync = false }: Props) {
   const refresh = useCallback(async () => {
     if (!user) return;
     const items = (await listQueued()).filter((i) => i.user_id === user.id);
-    setPending(items.filter((i) => i.status !== "rejected").length);
+    setPending(items.filter(isUnsent).length);
 
     // Rejections are already stored server-side for an admin; tell the
     // user once, then drop the local copy.

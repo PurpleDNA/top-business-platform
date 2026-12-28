@@ -8,7 +8,7 @@ import { searchCustomers } from "@/lib/offline/replica";
 import { formatNaira } from "@/app/services/utils";
 import type { DriveView, ViewCustomer } from "@/lib/offline/view";
 import { AddCustomerForm } from "./CustomerPicker";
-import { BreadChips, EmptyState, formatDay, StateBadge } from "./shared";
+import { BreadChips, deletePending, EmptyState, formatDay, StateBadge } from "./shared";
 
 export function CustomersTab({
   view,
@@ -129,6 +129,17 @@ function CustomerDetail({
         {customer.debt > 0 && (
           <Button type="button" onClick={onRecordPayment} className="mt-3 w-full cursor-pointer">
             Record payment
+          </Button>
+        )}
+        {customer.state !== "synced" && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={customer.state === "sending"}
+            onClick={() => void deletePending(customer.id)}
+            className="mt-3 w-full text-red-600 cursor-pointer"
+          >
+            Delete customer
           </Button>
         )}
       </div>

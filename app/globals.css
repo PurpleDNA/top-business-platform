@@ -150,3 +150,12 @@
   --font-rubik: var(--font-rubik), sans-serif;
   --font-bungee: var(--font-bungee), cursive;
 }
+
+/* iOS zooms the page when a focused field's text is under 16px. This is outside
+   any @layer so it beats text-sm / md:text-sm; fields with bigger text keep it.
+   The @supports test only matches iOS browsers. */
+@supports (-webkit-touch-callout: none) {
+  :is(input, textarea, select):not(.text-lg, .text-xl, .text-2xl, .text-3xl) {
+    font-size: 16px;
+  }
+}

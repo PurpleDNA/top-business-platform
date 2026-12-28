@@ -82,10 +82,13 @@ export function itemBase(userId: string) {
   };
 }
 
+/** Still has to reach the server. */
+export const isUnsent = (item: QueuedItem) => item.status === "pending" || item.status === "sending";
+
 /** Unsynced items recorded by this user (used to block sign-out). */
 export async function countPending(userId: string): Promise<number> {
   const items = await listQueued();
-  return items.filter((i) => i.status !== "rejected" && i.user_id === userId).length;
+  return items.filter((i) => isUnsent(i) && i.user_id === userId).length;
 }
 
 /** Why a queued item couldn't be changed on the device. */
@@ -118,7 +121,7 @@ async function changeQueued(
         const all = request.result as QueuedItem[];
         const item = all.find((i) => i.id === id);
         try {
-          if (!item) throw new QueueEditError("not_found", "This item has already synced.");
+          if (!item || item.status === "sent") throw new QueueEditError("not_found", "This item has already synced.");
           if (item.status === "sending") {
             throw new QueueEditError("sending", "This item is syncing right now. Try again in a moment.");
           }
@@ -154,7 +157,7 @@ export function updateQueued<T extends QueuedItem>(
  */
 export function removeQueued(id: string): Promise<void> {
   return changeQueued(id, (item, all, store) => {
-    const dependents = all.filter((i) => i.depends_on === id && i.status !== "rejected");
+    const dependents = all.filter((i) => i.depends_on === id && isUnsent(i));
     if (dependents.length > 0) {
       throw new QueueEditError(
         "has_dependents",

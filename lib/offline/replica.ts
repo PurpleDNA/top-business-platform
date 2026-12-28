@@ -66,6 +66,8 @@ export type ReplicaMeta = {
   user_id: string;
   generated_at: string;
   pulled_at: number;
+  /** Sent outbox items this copy already includes. Missing on older copies. */
+  covered_ids?: string[];
 };
 
 export type Replica = {
@@ -126,7 +128,7 @@ export async function readReplica(): Promise<Replica> {
   }
 }
 
-/** Local customer search: name or phone, prefix matches first. */
+/** Local customer search: by name only, prefix matches first. */
 export function searchCustomers<T extends ReplicaCustomer>(
   customers: T[],
   query: string,
@@ -136,9 +138,8 @@ export function searchCustomers<T extends ReplicaCustomer>(
   if (!q) return [];
   const score = (c: T) => {
     const name = c.name.toLowerCase();
-    const phone = (c.phone_number ?? "").toLowerCase();
-    if (name.startsWith(q) || phone.startsWith(q)) return 0;
-    if (name.includes(q) || phone.includes(q)) return 1;
+    if (name.startsWith(q)) return 0;
+    if (name.includes(q)) return 1;
     return -1;
   };
   return customers

@@ -8,7 +8,7 @@ import { notify, messages } from "@/lib/notifications";
 import { enqueue, itemBase } from "@/lib/outbox/client";
 import { formatNaira } from "@/app/services/utils";
 import type { DriveView } from "@/lib/offline/view";
-import { EmptyState, ProductionPicker, StateBadge } from "./shared";
+import { ActivityList, CenteredForm, formatDay, ProductionPicker, SentMark } from "./shared";
 
 export function ExpensesTab({ view, userId }: { view: DriveView; userId: string }) {
   const [productionId, setProductionId] = useState(view.openProductions[0]?.id ?? "");
@@ -16,8 +16,9 @@ export function ExpensesTab({ view, userId }: { view: DriveView; userId: string 
   const [amount, setAmount] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const expenses = view.expenses.filter((e) => e.production_id === productionId);
-  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const total = view.expenses
+    .filter((e) => e.production_id === productionId)
+    .reduce((sum, e) => sum + e.amount, 0);
 
   async function save() {
     const value = Number(amount || 0);
@@ -44,19 +45,23 @@ export function ExpensesTab({ view, userId }: { view: DriveView; userId: string 
 
   return (
     <div className="space-y-5">
-      <section className="space-y-2">
-        <Label>Production</Label>
-        <ProductionPicker
-          productions={view.openProductions}
-          value={productionId}
-          onChange={setProductionId}
-        />
-      </section>
+      <CenteredForm>
+        <section className="space-y-2">
+          <Label>Production</Label>
+          <ProductionPicker
+            productions={view.openProductions}
+            value={productionId}
+            onChange={setProductionId}
+          />
+        </section>
 
-      {productionId && (
-        <>
+        {productionId && (
           <section className="space-y-2">
-            <Input placeholder="What was it for? (fuel, loading…)" value={expense} onChange={(e) => setExpense(e.target.value)} />
+            <Input
+              placeholder="What was it for? (fuel, loading…)"
+              value={expense}
+              onChange={(e) => setExpense(e.target.value)}
+            />
             <Input
               type="number"
               inputMode="decimal"
@@ -65,33 +70,37 @@ export function ExpensesTab({ view, userId }: { view: DriveView; userId: string 
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
-            <Button type="button" onClick={save} disabled={saving} className="w-full cursor-pointer">
+            <Button
+              type="button"
+              onClick={save}
+              disabled={saving}
+              className="w-full py-6 text-base font-bungee cursor-pointer"
+            >
               Save expense
             </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Spent on this production: {formatNaira(total)}
+            </p>
           </section>
+        )}
+      </CenteredForm>
 
-          <section>
-            <h2 className="mb-2 flex justify-between text-sm font-semibold">
-              <span>Expenses for this production</span>
-              <span>{formatNaira(total)}</span>
-            </h2>
-            {expenses.length === 0 ? (
-              <EmptyState>No expenses yet.</EmptyState>
-            ) : (
-              <div className="divide-y rounded-md border">
-                {expenses.map((e) => (
-                  <div key={e.id} className="flex items-center justify-between px-3 py-2 text-sm">
-                    <span>
-                      {e.expense} <StateBadge state={e.state} />
-                    </span>
-                    <span>{formatNaira(e.amount)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </>
-      )}
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">Expenses</h2>
+        <ActivityList items={view.expenses} empty="No expenses yet.">
+          {(e) => (
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="break-words font-medium">{e.expense}</span>
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  {formatDay(e.created_at)} <SentMark state={e.state} />
+                </span>
+              </span>
+              <span>{formatNaira(e.amount)}</span>
+            </div>
+          )}
+        </ActivityList>
+      </section>
     </div>
   );
 }

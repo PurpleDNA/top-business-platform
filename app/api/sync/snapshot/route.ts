@@ -7,7 +7,8 @@ import { createClient } from "@/supabase/server";
 //
 //   - all customers (with the server-computed debt)
 //   - open productions + the most recent closed one
-//   - their sales, payments and expenses
+//   - their sales, payments and expenses, plus payments from the same period
+//     that were taken while no production was open
 //   - bread prices
 //
 // Runs under the caller's RLS. The queries aren't one transaction, so a write
@@ -76,6 +77,7 @@ export async function GET(request: Request) {
 
     const productionIds = productions.map((p) => p.id as string);
     const none = productionIds.length === 0;
+    const since = productions.map((p) => p.created_at as string).sort()[0];
 
     const [sales, payments, expenses] = none
       ? [[], [], []]
@@ -84,7 +86,14 @@ export async function GET(request: Request) {
             supabase.from("sales").select("*").in("production_id", productionIds).range(from, to)
           ),
           fetchAll((from, to) =>
-            supabase.from("payments").select("*").in("production_id", productionIds).range(from, to)
+            supabase
+              .from("payments")
+              .select("*")
+              .or(
+                `production_id.in.(${productionIds.join(",")}),and(production_id.is.null,paid_at.gte."${since}")`
+              )
+              .order("id")
+              .range(from, to)
           ),
           fetchAll((from, to) =>
             supabase.from("expenses").select("*").in("production_id", productionIds).range(from, to)

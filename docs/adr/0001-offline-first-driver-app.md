@@ -12,8 +12,8 @@ Selling happens on the road with patchy network. The driver must be able to sear
 - **Who writes what.** Admins can do everything, including sales, payments and customers. The driver records sales, payments, customers and expenses.
 - **Every write goes through the outbox**, online or offline, so every row has an id generated on the device and replays are idempotent. When online, the outbox sends at once.
 - **Local copy + outbox.** IndexedDB holds a read-only copy of the server's working set. The phone never merges. Screen = local copy + pending outbox changes. Each sync **pushes** the outbox (oldest first), then **pulls** a fresh copy that **replaces** the local one.
-- **Working set** (replaced on every pull, nothing kept beyond it): all customers; open productions plus the most recent closed one; their sales, payments and expenses; bread prices. The server is the archive.
-- **The outbox is only cleared by server confirmation.** Sign-out is blocked while it has items. Once it's empty, sign-out wipes the local copy.
+- **Working set** (replaced on every pull, nothing kept beyond it): all customers; open productions plus the most recent closed one; their sales, payments and expenses (plus payments from that period taken while no production was open); bread prices. The server is the archive.
+- **The outbox is only cleared by server confirmation.** A confirmed item is marked `sent` and stays on screen until the next pull includes it. Sign-out is blocked while it has items. Once it's empty, sign-out wipes the local copy.
 - **v1 offline edits:** queued (unsynced) items can be edited or deleted on the device. Already-synced rows are edited online only.
 - **Rejections** (closed production, insufficient stock, missing customer, …) are stored in `outbox_rejections` for admins to review.
 - **Closing a production** requires `cash_collected_at` to be set. Admins confirm in a modal ("cash collected? driver synced?") before closing.

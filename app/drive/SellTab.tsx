@@ -137,23 +137,27 @@ export function SellTab({
       </section>
 
       {production && (
-        <section className="grid grid-cols-3 gap-3">
+        <section
+          className="grid gap-2"
+          // Up to 5 breads share one line; a 6th starts a second line.
+          style={{ gridTemplateColumns: `repeat(${Math.min(colors.length, 5)}, minmax(0, 1fr))` }}
+        >
           {colors.map((color) => {
             const classes = getColorClasses(color);
             const over = quantity[color] > available(color);
             return (
-              <div key={color} className="flex flex-col items-center gap-1">
-                <span className="text-sm capitalize">{color}</span>
+              <div key={color} className="flex min-w-0 flex-col items-center gap-1">
+                <span className="max-w-full truncate text-sm capitalize">{color}</span>
                 <Input
                   type="number"
                   inputMode="numeric"
                   value={qty[color] ?? ""}
                   onChange={(e) => setQty((prev) => ({ ...prev, [color]: e.target.value }))}
-                  className={`h-14 w-full text-center text-lg no-spinners ${classes.bg} ${classes.darkBg} ${
+                  className={`h-14 w-full px-1 text-center text-lg md:text-lg no-spinners ${classes.bg} ${classes.darkBg} ${
                     over ? "border-2 border-red-500" : ""
                   }`}
                 />
-                <span className={`text-xs ${over ? "text-red-500" : "text-muted-foreground"}`}>
+                <span className={`whitespace-nowrap text-xs ${over ? "text-red-500" : "text-muted-foreground"}`}>
                   {available(color)} left
                 </span>
               </div>
@@ -177,10 +181,19 @@ export function SellTab({
           <span>Total</span>
           <span>{formatNaira(amount)}</span>
         </div>
-        <div className="flex items-center justify-between">
-          <Label htmlFor="paid-in-full">Paid in full</Label>
-          <Switch id="paid-in-full" checked={paidInFull} onCheckedChange={setPaidInFull} />
-        </div>
+        {/* The whole row is the button, not just the switch. */}
+        <Label
+          htmlFor="paid-in-full"
+          className="flex cursor-pointer items-center justify-between rounded-md bg-muted px-3 py-3"
+        >
+          Paid in full
+          <Switch
+            id="paid-in-full"
+            checked={paidInFull}
+            onCheckedChange={setPaidInFull}
+            className="data-[state=unchecked]:bg-muted-foreground/40"
+          />
+        </Label>
         {!paidInFull && (
           <div className="space-y-1">
             <Input
@@ -194,7 +207,7 @@ export function SellTab({
             <p className={`text-xs ${overPaid ? "text-red-500" : "text-muted-foreground"}`}>
               {overPaid
                 ? messages.sale.overpayment
-                : `Goes on credit: ${formatNaira(Math.max(0, amount - paid))}`}
+                : `Remaining: ${formatNaira(Math.max(0, amount - paid))}`}
             </p>
           </div>
         )}
